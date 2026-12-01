@@ -323,3 +323,30 @@ def ingest_clean() -> None:
     for (rule, action), n in Counter((d.rule, d.action) for d in decisions).most_common():
         typer.echo(f"  {n:5d}  {rule} -> {action}")
     typer.echo(f"Saved {out} and {review}")
+
+
+@ingest_app.command("type")
+def ingest_type() -> None:
+    """P1.7: turn the short fields into typed values by rule (needs `sp ingest clean`)."""
+    from collections import Counter
+
+    from student_path.ingestion.clean import write_jsonl
+    from student_path.ingestion.fields import read_segments
+    from student_path.ingestion.typed import read_clean, type_modules
+
+    settings = get_settings()
+    clean_path = settings.interim_dir / "clean.jsonl"
+    segments_path = settings.interim_dir / "segments.jsonl"
+    for path, step in ((segments_path, "segment"), (clean_path, "clean")):
+        if not path.exists():
+            raise typer.BadParameter(f"not found: {path} (run `sp ingest {step}` first)")
+    modules = type_modules(read_clean(clean_path), read_segments(segments_path))
+    out = settings.interim_dir / "typed.jsonl"
+    write_jsonl(modules, out)
+    typer.echo(f"{len(modules)} modules typed, every value by rule")
+    for cadence, n in Counter(m.offering.cadence.value for m in modules).most_common():
+        typer.echo(f"  {n:5d}  offered: {cadence}")
+    for flag, n in Counter(f for m in modules for f in m.quality_flags).most_common():
+        pns = [m.pn for m in modules if flag in m.quality_flags]
+        typer.echo(f"  {n:5d}  flag: {flag} ({', '.join(pns)})")
+    typer.echo(f"Saved {out}")

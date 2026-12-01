@@ -61,6 +61,8 @@
 | F11 | The "Baukasten" (building blocks) on p. 18 | Corrected 2026-11-26: the page has a text layer (module groups as building blocks); Docling exported it only as `<!-- image -->` | The rules are also in text on p. 17. Hand-encode them; read p. 18 from the text layer if needed |
 | F12 | Hardware | CPU only (i7-11850H, 32 GB RAM, torch `+cpu`); Docker 29 available | BGE-M3 indexing is a cached one-off job on CPU. Budget cross-encoder reranking at about 15 short passages per query |
 | F13 | Docling loses text in long table cells (measured 2026-11-28) | A text-coverage check (share of the PDF text-layer words found again in Docling's output, `sp ingest coverage`): 99.73% over all 603 pages, but 25 pages below 99%, worst p. 272 at 83.8% (whole sentences of a long cell). The log shows Docling's cell matching dropping PDF cells that fit no row/column band. Cell matching off is worse (overview tables ~50%, p. 315 17%); OCR on/off makes no difference. A first pdfplumber ruled-table spike gets the table shapes right (6-column overview tables) but covers only 96.7% | Keep Docling with cell matching (ADR-007). Coverage is part of the P1.2 gate and the weak pages are listed in the QA report. If P1.12's gold modules show field damage, repair with a hybrid: Docling for row structure, PDF text layer for the cell text *Rechecked 2026-12-01 by exact character counts: Docling keeps 99.79% of letters and digits, 18 pages below 99% (all among the 24 the word metric flags), worst p. 272 at 85.1%. The pdfplumber figure of 96.7% is invalid: its plain text without any tables scores 88-99% on the same pages, so the gap comes from the metric or its settings, not from table loss* |
+| F14 | Most modules have no predictable semester (measured 2026-12-01, P1.7) | 111 of 201 modules are offered irregularly, 17 are (probably) discontinued, 10 run every other year; 56 (28%) run every semester or in a stated semester every year. Predictable ECTS per focus (40 needed; the internship, listed inconsistently, is left out): AlgMath 48, ProgSoft 41, InfKomm 88, ITS 56, IT-SecRel 95; without German-only modules AlgMath and ProgSoft have 34 each | Irregular modules are a normal planning case, not an exception: the P5 planner needs the student's list of modules actually offered in a semester as an input, and must mark every unpredictable module in a plan |
+| F15 | The catalogue contradicts itself in places (P1.7) | 12 modules: workload is not 30 h per ECTS (p. 3 says approx. 30); 9 modules: contact hours are not 15 x SWS; PN 479610 has 8 ECTS on its page but 7 in the overview (its 210 h fit 7); PN 407680 (internship) is in all groups on its page but only in the General Area in the overview; `IT-SecRl` is a typo (PN 422170) | Values are kept as printed and flagged in `quality_flags`; P1.10 reconciles with the overview; answers about such a module must mention the conflict |
 
 Page map: regulations pp. 3–4 (DE then EN) · module group overview pp. 5–16 · degree rules p. 17 · first-semester rule and Baukasten p. 18 · sample study plans pp. 20–21 · module descriptions from p. 32.
 
@@ -606,6 +608,8 @@ Gate: fewer than 20 artifacts remain, down from 2,124. Tip: pypdfium2's text lay
 - **Heuristic first:** if `prev` ends mid-word and `fragment + next word` forms a vocabulary word, move the fragment back.
 - **Otherwise, ask the LLM for an offset, not text:** `{"move_chars": int}`, the number of leading characters of field B that belong to field A. Code applies the move. An integer cannot hallucinate prose.
 
+> *Done 2026-12-01 (`domain/models.py`, `ingestion/typed.py`, `sp ingest type`). All wordings were listed and read; tables and small grammars cover every one, so nothing is left over for the LLM in these fields. An unknown wording raises `UntypedValue` instead of being guessed. German and English are typed separately and compared. Titles (from the bookmarks) and duration are typed here too. The models differ from §6.1 where the data required it: `instruction` has a mode (fixed, either, mixed), `offering` a certainty and notes, `people` can be "all lecturers".*
+
 **P1.7 Rule-based typing.** First list the distinct raw values per field; there are only a few dozen phrasings. Map them with a hand-made table, and send only the leftovers to the LLM.
 - ECTS → int
 - "2V + 1Ü" → `Teaching`
@@ -976,7 +980,7 @@ def test_no_table_artifacts(modules):
    ```
 
 5. **Adjustment** is a re-solve with a stability term (above) plus the new constraint ("drop Cryptography", "more ML", "X is not offered"). Show a diff: removed, added, and the effect on each requirement.
-6. **Irregular or unknown offering:** allowed but flagged ("check the semester's course list"), never silently dropped.
+6. **Irregular or unknown offering:** allowed but flagged ("check the semester's course list"), never silently dropped. This is the majority case (F14): the student profile takes a list of modules offered this semester, and only those irregular modules are scheduled as certain.
 7. **LLM layer:** turns natural language into a `PlanRequest`, asking for a missing focus group or completed modules. It explains the plan with rule citations and always adds "Advisory: confirm with the examination office".
 
 **DoD:**

@@ -260,6 +260,30 @@ Chronological record of all development activity, decisions, and findings.
 
 ---
 
+## 2026-12-01 — P1.7: rule-based typing
+
+### What happened
+- Listed the distinct wordings of every short field (ECTS 10, duration 2, language 7, curriculum 18, frequency 24, contact hours 33, workload 102) and wrote tables and small grammars: `domain/models.py`, `ingestion/typed.py`, `sp ingest type` -> `data/interim/typed.jsonl`.
+- Result: 201 of 201 modules typed, no wording left for the LLM. A wording no rule knows raises `UntypedValue` (10 tests), so a new catalogue version fails visibly.
+- Titles come from the bookmarks, which separate German and English in all 201 modules; together with ID and PN they hold exactly the characters of the printed header.
+- Checks: German and English statements agree in every module that states both (offering, groups, workload). All 102 distinct workloads were read next to their computed totals.
+- Independent check: the overview tables (pp. 5-16) agree on ECTS for 194 of 195 modules found by PN and on contact hours for all but two (455370 `4V`/`4Ü`, 455345 `6SWS`/`6Ü`). The exception, 479610, is a contradiction in the catalogue (8 vs 7 ECTS). The other 6 modules have `xxxxxx` in the overview.
+- Two errors in my own rules were found by reading the flagged modules and fixed: "45 Std. Präsenz Vorlesung + 30 Std. Präsenz Übung" counted only the first part (one false flag, one missed: 479810); "Overall: 150 hrs" was not read as a total.
+- New findings F14 (111 of 201 modules irregular, 56 predictable) and F15 (contradictions in the catalogue) in the plan.
+
+### Key decisions
+- Flags report contradictions; values stay as printed. Two readings are interpretation, not wording: PN 455380 ("replaced by Introduction to Deep Learning", no frequency given) counts as discontinued, probable; "Alle Modulgruppen" (PN 407680) counts as all six groups.
+- "Deutsch oder Englisch" is kept as a choice (`either`), not as "English": the catalogue (p. 2) promises English only as a rule, when a non-German speaker attends.
+
+### Open questions
+- `Lewinski` and `von Lewinski` are probably the same person (the overview has "Schröder, von Lewinski" for 222431). Left to P1.10.
+- "Keine Doppelanrechnung" notes (455380/471616, 405125) are exclusion pairs for the planner; to be linked in P1.9.
+
+### Next steps
+- P1.8: Gemini normalization (first step that costs API calls).
+
+---
+
 <!--
 Template for new entries:
 

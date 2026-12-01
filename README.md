@@ -25,7 +25,7 @@ The full plan is in [context/IMPLEMENTATION_PLAN.md](context/IMPLEMENTATION_PLAN
 |---|---|
 | `context/` | Project brief, architecture decisions, roadmap, development log, implementation plan |
 | `CLAUDE.md` | Working guide for AI coding assistants: commands, conventions, what never to do |
-| `src/student_path/` | The Python package: `cli.py` (the `sp` command), `settings.py` (typed settings from `.env`), `store/` (Qdrant client). The v2 ingestion pipeline is built here in phase P1 |
+| `src/student_path/` | The Python package: `cli.py` (the `sp` command), `settings.py` (typed settings from `.env`), `domain/` (typed models), `ingestion/` (the v2 pipeline, phase P1), `store/` (Qdrant client) |
 | `src/student_path/legacy/` | Superseded v1 parser/normalizer, kept only as a comparison baseline |
 | `tests/` | pytest suite |
 | `data/source/` | Source catalogue PDF (Stand 13.10.2025) |
@@ -52,7 +52,7 @@ For a lighter environment, leave out groups, e.g. `uv sync --no-group ml`. The g
 
 Copy `.env.example` to `.env` and add your Gemini API key and model ids before using the LLM steps.
 
-The v2 ingestion pipeline (`sp ingest`) arrives in phase P1. The superseded v1 pipeline is still runnable as `sp legacy parse` / `sp legacy normalize` for comparison only; its output is incomplete. Generated data is not committed, because the pipeline rebuilds it.
+The v2 ingestion pipeline (`sp ingest`) is being built in phase P1; run `segment`, `fields`, `clean` and `type` in this order, and `rows` to check the field boundaries. The superseded v1 pipeline is still runnable as `sp legacy parse` / `sp legacy normalize` for comparison only; its output is incomplete. Generated data is not committed, because the pipeline rebuilds it.
 
 ## Data source
 

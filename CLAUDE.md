@@ -33,7 +33,8 @@ Add dependencies with `uv add --group <ingest|ml|serve|eval|dev> <pkg>`, never w
 ## Layout
 
 - `src/student_path/`: the package. `cli.py` (Typer `sp`), `settings.py` (pydantic-settings from `.env`),
-  `store/` (backends). New phases add `ingestion/`, `retrieval/`, `agent/`, `planner/`, `api/` when they start
+  `domain/` (typed models), `ingestion/` (P1 pipeline), `store/` (backends). New phases add `retrieval/`,
+  `agent/`, `planner/`, `api/` when they start
 - `src/student_path/legacy/`: superseded v1 code, only the baseline for experiment E1
 - `tests/`: pytest. `data/source/`: the PDF (tracked). `data/legacy/`, `data/interim/`, `data/processed/`,
   `data/qdrant/`: generated, gitignored
