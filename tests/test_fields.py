@@ -1,10 +1,12 @@
 """P1.4 gate: every module gets all 17 fields, values stay in their own field across page
 breaks, and assembly loses no text."""
 
+from collections import Counter
+
 import pypdfium2 as pdfium
 import pytest
 
-from student_path.ingestion.coverage import coverage
+from student_path.ingestion.coverage import SOFT_BREAK
 from student_path.ingestion.fields import FIELD_KEYS, SOFT_HYPHEN, ModuleFields, assemble_all, label_key
 from student_path.ingestion.segment import segment_modules
 from student_path.settings import get_settings
@@ -98,25 +100,40 @@ def test_line_break_hyphens_are_soft_hyphens(modules):
     assert text.count(SOFT_HYPHEN) > 3000  # 3,676 line-break hyphens on the module pages
 
 
-def test_assembly_loses_no_text(modules):
-    """Every word on a module's pages, except the running header and the page number,
-    reappears in its header, labels or field values."""
+def test_label_column_contains_only_the_labels(modules):
+    """Each label has one wording in all 201 modules, so no value text is in the label column."""
+    for key in FIELD_KEYS:
+        assert len({m.labels_raw[key] for m in modules}) == 1, key
+
+
+def characters(text: str) -> Counter[str]:
+    return Counter(c for c in text.replace(SOFT_BREAK, SOFT_HYPHEN) if not c.isspace())
+
+
+def test_assembly_loses_no_character(modules):
+    """Strict: every character on a module's pages, except the running header and the page
+    number, is in its header, labels or values, exactly as often."""
+    added = {}
     pdf = pdfium.PdfDocument(str(get_settings().pdf_path))
     try:
         for m in modules:
-            truth = []
+            truth: Counter[str] = Counter()
             for page_no in range(m.page_start, m.page_end + 1):
                 page = pdf[page_no - 1]
                 textpage = page.get_textpage()
-                text = textpage.get_text_range().replace(RUNNING_HEADER, "")
+                text = textpage.get_text_range().replace(RUNNING_HEADER, "", 1).rstrip()
                 textpage.close()
                 page.close()
-                truth.append(text.rstrip().removesuffix(str(page_no)))
-            assembled = "\n".join([m.header, *m.labels_raw.values(), *m.fields.values()])
-            _, share, missing = coverage("\n".join(truth), assembled.replace(SOFT_HYPHEN, "\ufffe"))
-            assert share >= 0.999, (m.pn, share, missing)
+                assert text.endswith(str(page_no))
+                truth += characters(text.removesuffix(str(page_no)))
+            got = characters("\n".join([m.header, *m.labels_raw.values(), *m.fields.values()]))
+            assert truth - got == Counter(), (m.pn, truth - got)
+            if got - truth:
+                added[m.pn] = dict(got - truth)
     finally:
         pdf.close()
+    # known artifact: a misplaced circumflex in a name is also picked up by the line below it
+    assert added == {"455388": {"\u02c6": 1}}
 
 
 def test_field_keys_are_the_17_catalogue_fields():

@@ -1,15 +1,16 @@
 """P1.4: assemble each module's raw fields from the PDF text layer, by page geometry (ADR-015).
 
 Every module page has the same two-column table: field labels on the left (text starts at
-x = 77-81 pt), values on the right (x >= 223 pt); nothing starts in between. A field begins
+x = 77-81 pt), values on the right (x >= 223 pt). Only the centred module titles in the
+header row start in between, and they belong to the header. A field begins
 where a label line matches one of the 17 known labels, and its value is all right-column
 text from there to the next label, across page breaks. Working on the text layer instead of
 Docling's table grid has three effects, measured in P1.2/P1.4:
 - no text is lost (Docling's cell matching drops cells in long tables, finding F13);
 - a value continued on the next page stays with its own field, so the page-break "bleed"
   of finding F8 cannot happen;
-- line-break hyphens are known exactly (pdfium marks them) and kept as soft hyphens
-  (U+00AD) for de-hyphenation in P1.5.
+- hyphens at line ends are marked by pdfium and kept as soft hyphens (U+00AD) for P1.5. The
+  marker covers layout hyphens and real ones alike ("Analy|sis", "High|Performance").
 Values are raw: lines joined with newlines, German and English interleaved, soft hyphens
 kept. Cleaning and typing are later steps.
 """
@@ -33,7 +34,7 @@ SAME_LINE_OVERLAP = 0.4  # runs overlapping vertically by this share of the smal
 # (superscripts "L"+"1", symbols "σ"+"-Algebra", punctuation) are <= 1.7 pt; word gaps are >= 3.6 pt
 TOUCHING_GAP = 2.5
 LABEL_TOLERANCE = 3.0  # pt: a value line may start this much above its label line
-SOFT_HYPHEN = "\u00ad"  # marks a hyphen that only exists because the line wrapped
+SOFT_HYPHEN = "\u00ad"  # a hyphen at a line end; whether it is real is decided in P1.5 (clean.py)
 
 # Start of a label line, German or English, as printed in the label column (checked on all modules).
 LABELS: dict[str, str] = {
@@ -106,7 +107,7 @@ def page_lines(textpage: pdfium.PdfTextPage, page_no: int) -> list[Line]:
         if centre >= HEADER_MIN_Y or centre <= FOOTER_MAX_Y:
             continue
         # pdfium returns a line-break hyphen as U+0002 here (U+FFFE in get_text_range); keep it
-        # as the standard soft hyphen so P1.5 can tell it from a real hyphen
+        # as the standard soft hyphen, so P1.5 knows where a line-end hyphen was
         text = textpage.get_text_bounded(left, bottom, right, top).replace("\x02", SOFT_HYPHEN).strip()
         if text:
             runs.append(Run(bottom=bottom, top=top, left=left, right=right, text=text))

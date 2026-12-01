@@ -21,7 +21,10 @@ NL = "\r\n"
             "forensischen Analysis | Course content",
         ),
         (f"Overview of Acade{SOFT_BREAK}{NL}mic principles", "Overview of Acade | mic principles"),
-        (f"KI-{NL}gestützten IT-Security", "KI-gestützten IT- Security"),  # real hyphen at a line end
+        # p. 33: pdfium marks this real hyphen like a layout hyphen
+        (f"KI{SOFT_BREAK}gestützten", "KI-gestützten"),
+        # synthetic
+        (f"KI-{NL}gestützten IT-Security", "KI-gestützten IT- Security"),
         ("Informations- und Kommunikationssysteme", "Informations- und Kommunikationssysteme"),
     ],
 )
