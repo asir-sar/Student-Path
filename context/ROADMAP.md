@@ -31,7 +31,7 @@ Progress tracker for the v2 plan. Details, code skeletons and the reasoning behi
 - [x] **P1.3** Segment modules by PDF bookmarks (201 page ranges, PN as key) + tests (`sp ingest segment`)
 - [x] **P1.4** Field assembly with the 17 label anchors, from the PDF text layer by geometry (ADR-015; `sp ingest fields`)
 - [x] **P1.5** Clean: whitespace, de-hyphenation by corpus spelling and rules, every decision recorded (`sp ingest clean`)
-- [ ] **P1.6** Page-break bleed check (largely solved by P1.4's geometry; keep as a regression test)
+- [x] **P1.6** Page-break bleed check: every field boundary matches the table's ruled lines (`sp ingest rows`)
 - [ ] **P1.7** Rule-based typing (ECTS, SWS, workload, offering, languages, groups, people)
 - [ ] **P1.8** Gemini normalization with schema + grounding check, cached
 - [ ] **P1.9** Entity linking of prerequisites → PN; prerequisite graph

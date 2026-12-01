@@ -17,6 +17,7 @@ kept. Cleaning and typing are later steps.
 
 import json
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
@@ -80,6 +81,7 @@ class Run:
 class Line:
     page: int
     top: float  # PDF coordinates: larger is higher on the page
+    bottom: float
     column: Literal["label", "value"]
     text: str
 
@@ -145,44 +147,55 @@ def _line(page_no: int, column: Literal["label", "value"], group: list["Run"]) -
     text = runs[0].text
     for prev, run in zip(runs, runs[1:], strict=False):
         text += ("" if run.left - prev.right < TOUCHING_GAP else " ") + run.text
-    return Line(page=page_no, top=max(r.top for r in runs), column=column, text=text)
+    return Line(
+        page=page_no,
+        top=max(r.top for r in runs),
+        bottom=min(r.bottom for r in runs),
+        column=column,
+        text=text,
+    )
 
 
-def assemble(segment: Segment, lines: list[Line]) -> ModuleFields:
-    """Assign the lines of one module to its header and fields."""
+def assign_fields(lines: list[Line]) -> Iterator[tuple[str | None, Line]]:
+    """The lines of one module in reading order, each with its field key (None: header)."""
 
-    # Reading order; a label line sorts slightly earlier so that value text starting a hair
-    # above its label (same table row) is not given to the previous field.
+    # a label line sorts slightly earlier so that value text starting a hair above its label
+    # (same table row) is not given to the previous field
     def order(line: Line) -> tuple[int, float, int]:
         lift = LABEL_TOLERANCE if line.column == "label" else 0.0
         return (line.page, -(line.top + lift), 0 if line.column == "label" else 1)
 
+    current: str | None = None
+    for line in sorted(lines, key=order):
+        if line.column == "label":
+            current = label_key(line.text) or current
+        yield current, line
+
+
+def assemble(segment: Segment, lines: list[Line]) -> ModuleFields:
+    """Assign the lines of one module to its header and fields."""
     header: list[str] = []
     values: dict[str, list[str]] = {}
     pages: dict[str, list[int]] = {}
     labels: dict[str, list[str]] = {}
     repeated: list[str] = []
-    current: str | None = None
-    for line in sorted(lines, key=order):
+    previous: str | None = None
+    for key, line in assign_fields(lines):
+        if key is None:
+            header.append(line.text)  # module number (in the label column), titles, exam number
+            continue
+        if key != previous:
+            if key in values:
+                repeated.append(key)
+            values.setdefault(key, [])
+            pages.setdefault(key, [])
+            previous = key
         if line.column == "label":
-            key = label_key(line.text)
-            if key is not None and key != current:
-                if key in values:
-                    repeated.append(key)
-                current = key
-                values.setdefault(key, [])
-                pages.setdefault(key, [])
-            if current is not None:
-                labels.setdefault(current, []).append(line.text)  # label (or its continuation line)
-            else:
-                header.append(line.text)  # module number, often with the start of the title
+            labels.setdefault(key, []).append(line.text)  # label (or its continuation line)
             continue
-        if current is None:
-            header.append(line.text)
-            continue
-        values[current].append(line.text)
-        if line.page not in pages[current]:
-            pages[current].append(line.page)
+        values[key].append(line.text)
+        if line.page not in pages[key]:
+            pages[key].append(line.page)
     return ModuleFields(
         pn=segment.pn,
         module_id=segment.module_id,

@@ -14,7 +14,7 @@ the owner reviews and decides.
 
 1. `context/ROADMAP.md`: current phase and the next unchecked task
 2. `context/IMPLEMENTATION_PLAN.md`: the step you are on (§7), its code skeleton and its gate
-3. `context/ARCHITECTURE.md`: accepted decisions (ADR-005 to ADR-014). Do not contradict them silently; propose a new ADR instead
+3. `context/ARCHITECTURE.md`: accepted decisions (ADR-005 to ADR-015). Do not contradict them silently; propose a new ADR instead
 4. `context/DEVELOPMENT_LOG.md`: latest entries
 
 ## Commands

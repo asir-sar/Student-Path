@@ -287,6 +287,22 @@ def ingest_fields() -> None:
     typer.echo(f"Saved {out}")
 
 
+@ingest_app.command("rows")
+def ingest_rows() -> None:
+    """P1.6: check every field boundary against the ruled lines of the table (exit code 1 on a mismatch)."""
+    from student_path.ingestion.rows import check_rows
+    from student_path.ingestion.segment import segment_modules
+
+    settings = get_settings()
+    report = check_rows(settings.pdf_path, segment_modules(settings.pdf_path))
+    typer.echo(f"{report.modules} modules, {report.rows} table rows, {report.rules} ruled lines")
+    typer.echo(f"boundaries that do not match the ruled lines: {len(report.issues)}")
+    for issue in report.issues:
+        typer.echo(f"  PN {issue.pn} p.{issue.page}: {issue.kind} {issue.fields}")
+    if report.issues:
+        raise typer.Exit(code=1)
+
+
 @ingest_app.command("clean")
 def ingest_clean() -> None:
     """P1.5: rejoin words broken at line ends and normalize whitespace (needs `sp ingest fields`)."""

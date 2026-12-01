@@ -600,7 +600,7 @@ def dehyphenate(text: str, vocab: Counter) -> str:
 
 Gate: fewer than 20 artifacts remain, down from 2,124. Tip: pypdfium2's text layer marks line-break hyphens as `U+FFFE`, which gives a second, independent signal for checking your rule.
 
-> *Largely obsolete after P1.4 (ADR-015): no value starts with a fragment of the previous field. P1.6 shrinks to a regression check.*
+> *Replaced (2026-12-01). P1.4 (ADR-015) leaves no bleed to repair, so P1.6 is a check instead: the PDF draws a ruled line between two table rows, and every row must hold exactly one field (`ingestion/rows.py`, `sp ingest rows`). Gate: 0 mismatches in 3,963 rows. The text below is the original plan.*
 
 **P1.6 Page-break bleed repair.** A value that starts with a lowercase fragment (50 `content` values) usually begins with the tail of the previous field.
 - **Heuristic first:** if `prev` ends mid-word and `fragment + next word` forms a vocabulary word, move the fragment back.

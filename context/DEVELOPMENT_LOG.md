@@ -245,6 +245,21 @@ Chronological record of all development activity, decisions, and findings.
 
 ---
 
+## 2026-12-01 — P1.6: page-break bleed check
+
+### What happened
+- The planned check ("no value starts with a lowercase fragment") is weak: many genuine values start lowercase, and a bleed at a sentence end would pass. The PDF draws a full-width ruled line between two table rows, which is evidence independent of the label matching in P1.4.
+- `ingestion/rows.py`, `sp ingest rows`: every table row must hold lines of exactly one field, and a field has one row per page.
+- Result: 201 modules, 3,963 rows, 4,561 ruled lines, 0 mismatches.
+- The check is tested against two broken inputs (a missed label, a label one line too low); it reports both.
+- `fields.py`: line-to-field assignment moved to `assign_fields` so the check and the assembly share it; `fields.jsonl` is byte-identical before and after.
+- `CLAUDE.md` now points to ADR-005 to ADR-015.
+
+### Next steps
+- P1.7: rule-based typing.
+
+---
+
 <!--
 Template for new entries:
 
