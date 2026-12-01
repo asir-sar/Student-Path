@@ -73,9 +73,9 @@ flowchart LR
 
 ### ADR-015: why module fields come from the text layer
 
-- Docling's table grid loses text in long cells (F13: 24 pages below 99% coverage, worst 83.8%), merges label cells, and stretches header cells over several rows.
-- Every module page has the same geometry: label text starts at x = 77-81 pt, value text at x >= 223 pt, nothing in between. Assigning the PDF's own text lines by position is lossless (P1.4 test: >= 99.9% of each module's words) and keeps a value that continues on the next page in its own field (the page-break bleed of F8 disappears).
-- Measured on all 201 modules: every one of the 17 labels found exactly once; the only empty values are two rows the catalogue itself leaves blank (PN 568320); 1.3 s for the whole catalogue instead of 15 minutes.
+- Docling's table grid loses text in long cells (F13: 18 pages keep less than 99% of their characters, worst 85.1%), merges label cells, and stretches header cells over several rows.
+- Every module page has the same geometry: label text starts at x = 77-81 pt, value text at x >= 223 pt; only the centred titles of the header row start in between. Assigning the PDF's own text lines by position is lossless (0 of 749,709 characters lost) and keeps a value that continues on the next page in its own field (the page-break bleed of F8 disappears).
+- Measured on all 201 modules: every one of the 17 labels found exactly once, each with a single wording in all modules, so no value text is in the label column; the only empty values are two rows the catalogue itself leaves blank (PN 568320); 1.3 s for the whole catalogue instead of 15 minutes.
 
 The reasoning and evidence for ADR-005 to ADR-013 are in IMPLEMENTATION_PLAN §2 (findings F1–F12) and §5.2.
 

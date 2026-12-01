@@ -285,3 +285,25 @@ def ingest_fields() -> None:
     repeated = [m.pn for m in modules if m.repeated]
     typer.echo(f"  modules with a repeated label: {repeated or 'none'}")
     typer.echo(f"Saved {out}")
+
+
+@ingest_app.command("clean")
+def ingest_clean() -> None:
+    """P1.5: rejoin words broken at line ends and normalize whitespace (needs `sp ingest fields`)."""
+    from collections import Counter
+
+    from student_path.ingestion.clean import clean_modules, read_fields, write_jsonl
+
+    settings = get_settings()
+    fields_path = settings.interim_dir / "fields.jsonl"
+    if not fields_path.exists():
+        raise typer.BadParameter(f"not found: {fields_path} (run `sp ingest fields` first)")
+    modules, decisions = clean_modules(read_fields(fields_path))
+    out = settings.interim_dir / "clean.jsonl"
+    review = settings.interim_dir / "hyphen_decisions.jsonl"
+    write_jsonl(modules, out)
+    write_jsonl(decisions, review)
+    typer.echo(f"{len(modules)} modules, {len(decisions)} line-end hyphens decided:")
+    for (rule, action), n in Counter((d.rule, d.action) for d in decisions).most_common():
+        typer.echo(f"  {n:5d}  {rule} -> {action}")
+    typer.echo(f"Saved {out} and {review}")

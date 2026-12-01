@@ -8,7 +8,7 @@ A retrieval-augmented chatbot for the M.Sc. Informatik module catalogue (Modulka
 
 Structured-first agentic hybrid RAG:
 
-- **Ingestion.** The catalogue PDF is split into its 201 modules using the PDF's own bookmarks, then parsed with Docling (no OCR needed; the PDF is digital). Rows are anchored on the 17 fixed field labels, cleaned, normalized with Gemini into a Pydantic schema, and checked against the catalogue's own overview tables.
+- **Ingestion.** The catalogue PDF is split into its 201 modules using the PDF's own bookmarks. Each module's 17 fields are read from the PDF text layer by position (no OCR needed; the PDF is digital), cleaned, normalized with Gemini into a Pydantic schema, and checked against the catalogue's own overview tables. Docling parses the pages before the module descriptions.
 - **Knowledge layer:**
   - DuckDB module records, for facts and complete lists
   - a Qdrant hybrid index (BGE-M3 dense + sparse vectors), for meaning

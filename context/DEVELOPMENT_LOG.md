@@ -224,6 +224,27 @@ Chronological record of all development activity, decisions, and findings.
 
 ---
 
+## 2026-12-01 — P1.5: cleaning and de-hyphenation; corrections to P1.2 and P1.4
+
+### What happened
+- **P1.5** `ingestion/clean.py`, `sp ingest clean` -> `data/interim/clean.jsonl` and `hyphen_decisions.jsonl`. 3,676 line-end hyphens decided: 3,010 joined and 75 hyphenated by the catalogue's own spelling elsewhere, 536 joined by default, 28 uppercase, 12 suspended (`Kurven- und`), 8 overrides, 3 acronyms, 2 `nicht-`, 2 URLs. 15 stray spaces after hyphens inside lines removed.
+- Result: no soft hyphen left, every remaining `x- y` is a suspended hyphen, no field changed in anything but hyphens and whitespace. Line breaks are kept (they separate German from English).
+- Review: the assistant read all 527 distinct breaks the corpus cannot decide, the corpus-hyphenated ones, the 46 riskiest of 1,781 distinct corpus-joined ones and a random 80 of the rest. Not reviewed by a native speaker; `hyphen_decisions.jsonl` lists every decision.
+- Tests: 98 passing, 1 slow deselected.
+
+### Corrections to earlier entries (found while profiling for P1.5)
+- **Wrong:** "line-break hyphens are known exactly, joining at soft hyphens is exact" (data audit, P1.4, ADR-015, commit 3d9de26). pdfium marks real hyphens the same way (`High|Performance`, `Kurven|und`, `KI|gestützten`).
+- **Wrong:** the `KI-` + newline case in `test_coverage.py` was labelled real. The PDF has a soft hyphen there; relabelled.
+- **Invalid:** "pdfplumber covers only 96.7%". Its plain text without tables scores 88-99% on the same pages. The comparison says nothing about its table extraction and is withdrawn; the cause was not investigated further because ADR-015 uses neither tool for module fields.
+- **Imprecise:** F13's word metric. By exact character counts Docling keeps 99.79%, with 18 (not 24) pages below 99%. The finding stands.
+- **Wrong in detail:** "nothing starts between the columns". 212 runs do: the centred titles in the header rows. Each label has exactly one wording in all 201 modules, so no value text is in the label column.
+- **Too lenient:** the P1.4 "no text lost" test accepted word fragments. Replaced by an exact character count: 0 of 749,709 lost, 1 extra (a stray circumflex in PN 455388).
+
+### Next steps
+- P1.6: regression check for page-break bleed. P1.7: rule-based typing.
+
+---
+
 <!--
 Template for new entries:
 
